@@ -1,14 +1,14 @@
-export const exampleControllerTemplate = (): string => `import { Request, Response, NextFunction } from 'express';
+export const exampleControllerTemplate = (): string => `import { Request, Response } from 'express';
 import * as ExampleModel from '../models/example.model.js';
 import { CustomError } from '../middlewares/errors.js';
 import { ResponseHelper } from '../lib/response.js';
 
-export async function getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getAll(req: Request, res: Response): Promise<void> {
   const items = await ExampleModel.getAll();
   ResponseHelper.success(res, items);
 }
 
-export async function getById(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function getById(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
   const item = await ExampleModel.getById(id);
   
@@ -19,7 +19,7 @@ export async function getById(req: Request, res: Response, next: NextFunction): 
   ResponseHelper.success(res, item);
 }
 
-export async function create(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function create(req: Request, res: Response): Promise<void> {
   const { name, description } = req.body;
   
   if (!name || !description) {
