@@ -133,7 +133,7 @@ export async function runGenerator(
       },
       {
         path: path.join(targetDir, 'src', 'index.ts'),
-        content: serverTemplate(orm, auth),
+        content: serverTemplate(projectName, orm, auth),
         label: 'src/index.ts'
       },
       {
