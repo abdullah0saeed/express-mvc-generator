@@ -1,12 +1,32 @@
-export const middlewaresTemplate = (): string => `import express, { Request, Response, NextFunction } from 'express';
+export const middlewaresTemplate = (auth: boolean = false): string => {
+  let imports = `import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { logger } from '../lib/logger.js';
-import { ResponseHelper } from '../lib/response.js';
+import { ResponseHelper } from '../lib/response.js';`;
+
+  let middlewares = `export const jsonParser = express.json();
+export const urlEncodedParser = express.urlencoded({ extended: true });
+export const corsMiddleware = cors();`;
+
+  if (auth) {
+    imports += `
+import helmet from 'helmet';
+import { rateLimit } from 'express-rate-limit';`;
+    middlewares += `
+export const helmetMiddleware = helmet();
+export const rateLimitMiddleware = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 100, // Limit each IP to 100 requests per windowMs
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: 'Too many requests from this IP, please try again after 15 minutes',
+});`;
+  }
+
+  return `${imports}
 
 // Export standard express middlewares
-export const jsonParser = express.json();
-export const urlEncodedParser = express.urlencoded({ extended: true });
-export const corsMiddleware = cors();
+${middlewares}
 
 // Export a global error handling middleware
 export const errorHandler = (
@@ -33,3 +53,4 @@ export const errorHandler = (
   );
 };
 `;
+};

@@ -21,3 +21,8 @@ export { exampleTestTemplate } from './exampleTest';
 export { responseTemplate } from './response';
 export { swaggerDocumentTemplate } from './swagger';
 export { gitignoreTemplate } from './gitignore';
+export { authMiddlewareTemplate } from './authMiddleware';
+export { authRoutesTemplate } from './authRoutes';
+export { authControllerTemplate } from './authController';
+export { userModelTemplate } from './userModel';
+export { validationMiddlewareTemplate } from './validationMiddleware';

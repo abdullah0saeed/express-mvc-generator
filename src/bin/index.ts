@@ -18,6 +18,7 @@ Usage:
 Options:
   -h, --help           Show this help message
   -f, --force          Overwrite existing files in non-empty directories without prompting
+  -a, --auth           Enable Authentication & Security boilerplate (JWT, bcrypt, helmet, rate-limit)
   -n, --name <name>    Specify the name of the project for package.json (defaults to directory name)
   --prisma             Configure the project to use Prisma ORM (SQLite provider by default)
   --drizzle            Configure the project to use Drizzle ORM (SQLite/libsql provider by default)
@@ -76,7 +77,9 @@ async function runInteractiveSetup(
   hasOrmFlag: boolean = false,
   initialDb: 'sqlite' | 'postgres' | 'mysql' = 'postgres',
   hasDbFlag: boolean = false,
-  force: boolean = false
+  force: boolean = false,
+  initialAuth: boolean = false,
+  hasAuthFlag: boolean = false
 ) {
   const rl = promisesReadline.createInterface({ input, output });
   try {
@@ -137,6 +140,19 @@ async function runInteractiveSetup(
       }
     }
 
+    // 5. Authentication Step
+    let selectedAuth = initialAuth;
+    if (!hasAuthFlag) {
+      const choiceIdx = await selectMenu(
+        '🔐 Enable Authentication & Security (JWT, bcrypt, helmet, rate-limit)?',
+        ['No', 'Yes'],
+        0
+      );
+      if (choiceIdx === 1) {
+        selectedAuth = true;
+      }
+    }
+
     // Check directory emptiness and prompt user if needed
     const proceed = await checkDirectoryEmptyAndConfirm(targetDir, force);
     if (!proceed) {
@@ -144,7 +160,7 @@ async function runInteractiveSetup(
     }
 
     // Call the generator
-    await runGenerator(targetDir, projectName, selectedOrm, selectedDb);
+    await runGenerator(targetDir, projectName, selectedOrm, selectedDb, selectedAuth);
   } catch (err) {
     console.error('\n❌ Interactive setup aborted.');
     process.exit(1);
@@ -252,6 +268,8 @@ let hasOrmFlag = false;
 let dbInput: 'sqlite' | 'postgres' | 'mysql' = 'postgres';
 let hasDbFlag = false;
 let force = false;
+let auth = false;
+let hasAuthFlag = false;
 
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -317,6 +335,9 @@ for (let i = 0; i < args.length; i++) {
     }
   } else if (arg === '--force' || arg === '-f') {
     force = true;
+  } else if (arg === '--auth' || arg === '-a') {
+    auth = true;
+    hasAuthFlag = true;
   } else if (arg.startsWith('-')) {
     console.error(`Error: Unrecognized option '${arg}'`);
     process.exit(1);
@@ -346,7 +367,7 @@ async function main() {
     if (!proceed) {
       process.exit(1);
     }
-    await runGenerator(targetDirInput, projectNameOverride, orm, dbInput);
+    await runGenerator(targetDirInput, projectNameOverride, orm, dbInput, auth);
   } else {
     // Check if we are in a non-interactive environment (CI/CD) and cannot run interactive setup
     const isInteractive = process.stdin.isTTY && !process.env.CI;
@@ -374,7 +395,9 @@ Example:
       hasOrmFlag,
       dbInput,
       hasDbFlag,
-      force
+      force,
+      auth,
+      hasAuthFlag
     );
   }
 }

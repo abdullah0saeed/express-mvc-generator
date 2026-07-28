@@ -1,12 +1,19 @@
-export const serverTemplate = (orm: 'prisma' | 'drizzle' | 'mongoose' | 'none'): string => {
+export const serverTemplate = (
+  orm: 'prisma' | 'drizzle' | 'mongoose' | 'none',
+  auth: boolean = false
+): string => {
   const isMongoose = orm === 'mongoose';
+  const helmetImport = auth ? `, helmetMiddleware, rateLimitMiddleware` : '';
+  const authRoutesImport = auth ? `\nimport authRoutes from './routes/auth.routes.js';` : '';
+  const authRoutesMount = auth ? `\napp.use('/api/auth', authRoutes);` : '';
+
   return `import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import swaggerUi from 'swagger-ui-express';
-import { jsonParser, urlEncodedParser, corsMiddleware, errorHandler } from './middlewares/index.js';
+import { jsonParser, urlEncodedParser, corsMiddleware, errorHandler${helmetImport} } from './middlewares/index.js';
 import exampleRoutes from './routes/example.routes.js';
-import homeRoutes from './routes/home.routes.js';
+import homeRoutes from './routes/home.routes.js';${authRoutesImport}
 import { ResponseHelper } from './lib/response.js';
 import { swaggerDocument } from './swagger.js';${isMongoose ? `\nimport mongoose from 'mongoose';` : ''}
 
@@ -21,7 +28,7 @@ app.set('view engine', 'ejs');
 // Resolve views to src/views directory in both development and production
 app.set('views', path.join(__dirname, __filename.endsWith('.ts') ? 'views' : '../src/views'));
 
-// 1. Inject standard middlewares before mounting routes
+// 1. Inject standard middlewares before mounting routes${auth ? `\napp.use(helmetMiddleware);\napp.use(rateLimitMiddleware);` : ''}
 app.use(jsonParser);
 app.use(urlEncodedParser);
 app.use(corsMiddleware);
@@ -29,7 +36,7 @@ app.use(corsMiddleware);
 // 2. Mount Web, API, and Documentation Routes
 app.use('/', homeRoutes);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
-app.use('/api/examples', exampleRoutes);
+app.use('/api/examples', exampleRoutes);${authRoutesMount}
 
 // Health check endpoint
 app.get('/health', (req, res) => {

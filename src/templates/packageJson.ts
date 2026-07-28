@@ -1,7 +1,8 @@
 export const packageJsonTemplate = (
   projectName: string, 
   orm: 'prisma' | 'drizzle' | 'mongoose' | 'none',
-  db: 'sqlite' | 'postgres' | 'mysql' = 'sqlite'
+  db: 'sqlite' | 'postgres' | 'mysql' = 'sqlite',
+  auth: boolean = false
 ): string => {
   const dependencies: Record<string, string> = {
     "express": "^5.0.0",
@@ -9,7 +10,8 @@ export const packageJsonTemplate = (
     "ejs": "^3.1.10",
     "winston": "^3.13.0",
     "winston-daily-rotate-file": "^5.0.0",
-    "swagger-ui-express": "^5.0.0"
+    "swagger-ui-express": "^5.0.0",
+    "zod": "^3.23.8"
   };
 
   const devDependencies: Record<string, string> = {
@@ -27,6 +29,15 @@ export const packageJsonTemplate = (
     "@typescript-eslint/eslint-plugin": "^7.1.1",
     "@types/swagger-ui-express": "^4.1.6"
   };
+
+  if (auth) {
+    dependencies["jsonwebtoken"] = "^9.0.2";
+    dependencies["bcryptjs"] = "^2.4.3";
+    dependencies["helmet"] = "^7.1.0";
+    dependencies["express-rate-limit"] = "^7.2.0";
+    devDependencies["@types/jsonwebtoken"] = "^9.0.6";
+    devDependencies["@types/bcryptjs"] = "^2.4.6";
+  }
 
   const scripts: Record<string, string> = {
     "build": "tsc",

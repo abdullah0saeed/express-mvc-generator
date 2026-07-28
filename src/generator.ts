@@ -24,7 +24,12 @@ import {
   exampleTestTemplate,
   responseTemplate,
   swaggerDocumentTemplate,
-  gitignoreTemplate
+  gitignoreTemplate,
+  authMiddlewareTemplate,
+  authRoutesTemplate,
+  authControllerTemplate,
+  userModelTemplate,
+  validationMiddlewareTemplate
 } from './templates';
 
 const colors = {
@@ -41,7 +46,8 @@ export async function runGenerator(
   targetDirInput: string,
   projectNameOverride?: string,
   orm: 'prisma' | 'drizzle' | 'mongoose' | 'none' = 'none',
-  db: 'sqlite' | 'postgres' | 'mysql' = 'sqlite'
+  db: 'sqlite' | 'postgres' | 'mysql' = 'sqlite',
+  auth: boolean = false
 ) {
   try {
     const targetDir = path.resolve(process.cwd(), targetDirInput);
@@ -59,6 +65,7 @@ export async function runGenerator(
     console.log(`${colors.cyan}Target Directory: ${colors.reset}${targetDir}`);
     console.log(`${colors.cyan}Project Name:     ${colors.reset}${projectName}`);
     console.log(`${colors.cyan}ORM Selected:     ${colors.reset}${orm === 'none' ? 'None (In-memory)' : orm}`);
+    console.log(`${colors.cyan}Auth Enabled:     ${colors.reset}${auth ? 'Yes (JWT & Security Boilerplate)' : 'No'}`);
     if (orm === 'prisma' || orm === 'drizzle') {
       console.log(`${colors.cyan}Database Selected:${colors.reset} ${db}`);
     }
@@ -106,7 +113,7 @@ export async function runGenerator(
     const filesToWrite = [
       {
         path: path.join(targetDir, 'package.json'),
-        content: packageJsonTemplate(projectName, orm, db),
+        content: packageJsonTemplate(projectName, orm, db, auth),
         label: 'package.json'
       },
       {
@@ -126,18 +133,23 @@ export async function runGenerator(
       },
       {
         path: path.join(targetDir, 'src', 'index.ts'),
-        content: serverTemplate(orm),
+        content: serverTemplate(orm, auth),
         label: 'src/index.ts'
       },
       {
         path: path.join(targetDir, 'src', 'middlewares', 'index.ts'),
-        content: middlewaresTemplate(),
+        content: middlewaresTemplate(auth),
         label: 'src/middlewares/index.ts'
       },
       {
         path: path.join(targetDir, 'src', 'middlewares', 'errors.ts'),
         content: customErrorTemplate(),
         label: 'src/middlewares/errors.ts'
+      },
+      {
+        path: path.join(targetDir, 'src', 'middlewares', 'validation.ts'),
+        content: validationMiddlewareTemplate(),
+        label: 'src/middlewares/validation.ts'
       },
       {
         path: path.join(targetDir, 'src', 'lib', 'logger.ts'),
@@ -199,13 +211,8 @@ export async function runGenerator(
     if (orm === 'prisma') {
       filesToWrite.push({
         path: path.join(targetDir, 'prisma', 'schema.prisma'),
-        content: prismaSchemaTemplate(db),
+        content: prismaSchemaTemplate(db, auth),
         label: 'prisma/schema.prisma'
-      });
-      filesToWrite.push({
-        path: path.join(targetDir, '.env'),
-        content: envTemplate(orm, db),
-        label: '.env'
       });
     } else if (orm === 'drizzle') {
       filesToWrite.push({
@@ -215,7 +222,7 @@ export async function runGenerator(
       });
       filesToWrite.push({
         path: path.join(targetDir, 'src', 'db', 'schema.ts'),
-        content: drizzleSchemaTemplate(db),
+        content: drizzleSchemaTemplate(db, auth),
         label: 'src/db/schema.ts'
       });
       filesToWrite.push({
@@ -223,16 +230,39 @@ export async function runGenerator(
         content: drizzleClientTemplate(db),
         label: 'src/db/index.ts'
       });
+    }
+
+    if (orm !== 'none' || auth) {
+      const envContent = envTemplate(orm, db, auth);
+      if (envContent) {
+        filesToWrite.push({
+          path: path.join(targetDir, '.env'),
+          content: envContent,
+          label: '.env'
+        });
+      }
+    }
+
+    if (auth) {
       filesToWrite.push({
-        path: path.join(targetDir, '.env'),
-        content: envTemplate(orm, db),
-        label: '.env'
+        path: path.join(targetDir, 'src', 'middlewares', 'auth.ts'),
+        content: authMiddlewareTemplate(),
+        label: 'src/middlewares/auth.ts'
       });
-    } else if (orm === 'mongoose') {
       filesToWrite.push({
-        path: path.join(targetDir, '.env'),
-        content: envTemplate(orm, db),
-        label: '.env'
+        path: path.join(targetDir, 'src', 'controllers', 'auth.controller.ts'),
+        content: authControllerTemplate(),
+        label: 'src/controllers/auth.controller.ts'
+      });
+      filesToWrite.push({
+        path: path.join(targetDir, 'src', 'routes', 'auth.routes.ts'),
+        content: authRoutesTemplate(),
+        label: 'src/routes/auth.routes.ts'
+      });
+      filesToWrite.push({
+        path: path.join(targetDir, 'src', 'models', 'user.model.ts'),
+        content: userModelTemplate(orm, db),
+        label: 'src/models/user.model.ts'
       });
     }
 
