@@ -4,7 +4,7 @@ export const packageJsonTemplate = (
   db: 'sqlite' | 'postgres' | 'mysql' = 'sqlite'
 ): string => {
   const dependencies: Record<string, string> = {
-    "express": "^4.19.2",
+    "express": "^5.0.0",
     "cors": "^2.8.5",
     "ejs": "^3.1.10",
     "winston": "^3.13.0",

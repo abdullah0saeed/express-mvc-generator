@@ -1,9 +1,9 @@
 export const homeRoutesTemplate = (): string => `import { Router } from 'express';
-import { HomeController } from '../controllers/home.controller.js';
+import { renderHome } from '../controllers/home.controller.js';
 
 const router = Router();
 
-router.get('/', HomeController.renderHome);
+router.get('/', renderHome);
 
 export default router;
 `;

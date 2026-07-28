@@ -14,22 +14,20 @@ export interface ExampleItem {
   createdAt: Date;
 }
 
-export class ExampleModel {
-  static async getAll(): Promise<ExampleItem[]> {
-    return prisma.example.findMany();
-  }
+export async function getAll(): Promise<ExampleItem[]> {
+  return prisma.example.findMany();
+}
 
-  static async getById(id: string): Promise<ExampleItem | null> {
-    return prisma.example.findUnique({
-      where: { id }
-    });
-  }
+export async function getById(id: string): Promise<ExampleItem | null> {
+  return prisma.example.findUnique({
+    where: { id }
+  });
+}
 
-  static async create(name: string, description: string): Promise<ExampleItem> {
-    return prisma.example.create({
-      data: { name, description }
-    });
-  }
+export async function create(name: string, description: string): Promise<ExampleItem> {
+  return prisma.example.create({
+    data: { name, description }
+  });
 }
 `;
   }
@@ -50,26 +48,24 @@ export interface ExampleItem {
   createdAt: ${createdAtType};
 }
 
-export class ExampleModel {
-  static async getAll(): Promise<ExampleItem[]> {
-    return db.select().from(examples);
-  }
+export async function getAll(): Promise<ExampleItem[]> {
+  return db.select().from(examples);
+}
 
-  static async getById(id: string): Promise<ExampleItem | undefined> {
-    const results = await db.select().from(examples).where(eq(examples.id, id));
-    return results[0];
-  }
+export async function getById(id: string): Promise<ExampleItem | undefined> {
+  const results = await db.select().from(examples).where(eq(examples.id, id));
+  return results[0];
+}
 
-  static async create(name: string, description: string): Promise<ExampleItem> {
-    const newItem = {
-      id: Math.random().toString(36).substring(2, 9),
-      name,
-      description,
-      createdAt: ${createdAtValue},
-    };
-    await db.insert(examples).values(newItem as any);
-    return newItem;
-  }
+export async function create(name: string, description: string): Promise<ExampleItem> {
+  const newItem = {
+    id: Math.random().toString(36).substring(2, 9),
+    name,
+    description,
+    createdAt: ${createdAtValue},
+  };
+  await db.insert(examples).values(newItem as any);
+  return newItem;
 }
 `;
   }
@@ -108,22 +104,20 @@ ExampleSchema.set('toJSON', {
 
 const ExampleMongoModel: Model<IExample> = mongoose.models.Example || mongoose.model<IExample>('Example', ExampleSchema);
 
-export class ExampleModel {
-  static async getAll(): Promise<ExampleItem[]> {
-    const items = await ExampleMongoModel.find().exec();
-    return items.map(item => item.toJSON() as ExampleItem);
-  }
+export async function getAll(): Promise<ExampleItem[]> {
+  const items = await ExampleMongoModel.find().exec();
+  return items.map(item => item.toJSON() as ExampleItem);
+}
 
-  static async getById(id: string): Promise<ExampleItem | null> {
-    const item = await ExampleMongoModel.findById(id).exec();
-    return item ? (item.toJSON() as ExampleItem) : null;
-  }
+export async function getById(id: string): Promise<ExampleItem | null> {
+  const item = await ExampleMongoModel.findById(id).exec();
+  return item ? (item.toJSON() as ExampleItem) : null;
+}
 
-  static async create(name: string, description: string): Promise<ExampleItem> {
-    const newItem = new ExampleMongoModel({ name, description });
-    await newItem.save();
-    return newItem.toJSON() as ExampleItem;
-  }
+export async function create(name: string, description: string): Promise<ExampleItem> {
+  const newItem = new ExampleMongoModel({ name, description });
+  await newItem.save();
+  return newItem.toJSON() as ExampleItem;
 }
 `;
   }
@@ -150,25 +144,23 @@ const itemsDatabase: ExampleItem[] = [
   }
 ];
 
-export class ExampleModel {
-  static async getAll(): Promise<ExampleItem[]> {
-    return itemsDatabase;
-  }
+export async function getAll(): Promise<ExampleItem[]> {
+  return itemsDatabase;
+}
 
-  static async getById(id: string): Promise<ExampleItem | undefined> {
-    return itemsDatabase.find(item => item.id === id);
-  }
+export async function getById(id: string): Promise<ExampleItem | undefined> {
+  return itemsDatabase.find(item => item.id === id);
+}
 
-  static async create(name: string, description: string): Promise<ExampleItem> {
-    const newItem: ExampleItem = {
-      id: String(itemsDatabase.length + 1),
-      name,
-      description,
-      createdAt: new Date()
-    };
-    itemsDatabase.push(newItem);
-    return newItem;
-  }
+export async function create(name: string, description: string): Promise<ExampleItem> {
+  const newItem: ExampleItem = {
+    id: String(itemsDatabase.length + 1),
+    name,
+    description,
+    createdAt: new Date()
+  };
+  itemsDatabase.push(newItem);
+  return newItem;
 }
 `;
 };

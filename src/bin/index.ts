@@ -109,20 +109,41 @@ async function runInteractiveSetup(
   }
 }
 
-function selectMenu(
+async function selectMenu(
   question: string,
   options: string[],
   defaultIndex: number = 0
 ): Promise<number> {
+  const stdin = process.stdin;
+  const stdout = process.stdout;
+
+  // If stdin is not a TTY (like Git Bash on Windows or pipeline wrappers), fallback to numbered standard inputs
+  if (!stdin.isTTY) {
+    const rl = promisesReadline.createInterface({ input: stdin, output: stdout });
+    console.log(`\n${question}`);
+    options.forEach((opt, idx) => {
+      console.log(`  ${idx + 1}) ${opt}`);
+    });
+    try {
+      const answer = await rl.question(`Answer (1-${options.length}, default: ${defaultIndex + 1}): `);
+      rl.close();
+      const choice = parseInt(answer.trim(), 10);
+      if (!isNaN(choice) && choice >= 1 && choice <= options.length) {
+        return choice - 1;
+      }
+    } catch (e) {
+      rl.close();
+    }
+    return defaultIndex;
+  }
+
+  // TTY flow with keypress selection (arrow keys, w/s/j/k, and number key shortcuts)
   return new Promise((resolve) => {
     let cursor = defaultIndex;
-    const stdin = process.stdin;
-    const stdout = process.stdout;
 
     readline.emitKeypressEvents(stdin);
-    if (stdin.isTTY) {
-      stdin.setRawMode(true);
-    }
+    stdin.setRawMode(true);
+    stdin.resume();
 
     // Hide terminal cursor
     stdout.write('\x1B[?25l');
@@ -143,28 +164,35 @@ function selectMenu(
     render();
 
     const onKeypress = (str: string, key: any) => {
-      if (!key) return;
-      if (key.name === 'up') {
+      const keyName = key ? key.name : undefined;
+
+      if (keyName === 'up' || str === 'w' || str === 'k') {
         cursor = cursor > 0 ? cursor - 1 : options.length - 1;
         render();
-      } else if (key.name === 'down') {
+      } else if (keyName === 'down' || str === 's' || str === 'j') {
         cursor = cursor < options.length - 1 ? cursor + 1 : 0;
         render();
-      } else if (key.name === 'return' || key.name === 'enter') {
+      } else if (keyName === 'return' || keyName === 'enter' || str === '\r' || str === '\n') {
         cleanup();
         stdout.write(`\x1B[${options.length + 1}B\r\n`);
         resolve(cursor);
-      } else if (key.ctrl && key.name === 'c') {
+      } else if ((key && key.ctrl && keyName === 'c') || str === '\u0003') {
         cleanup();
         stdout.write(`\x1B[${options.length + 1}B\r\n`);
         process.exit(130);
+      } else {
+        // Direct number selection fallback (1-9)
+        const num = parseInt(str, 10);
+        if (!isNaN(num) && num >= 1 && num <= options.length) {
+          cursor = num - 1;
+          render();
+        }
       }
     };
 
     const cleanup = () => {
-      if (stdin.isTTY) {
-        stdin.setRawMode(false);
-      }
+      stdin.setRawMode(false);
+      stdin.pause();
       stdin.removeListener('keypress', onKeypress);
       stdout.write('\x1B[?25h'); // Show cursor
     };
