@@ -17,7 +17,7 @@ import exampleRoutes from './routes/example.routes.js';
 import homeRoutes from './routes/home.routes.js';${authRoutesImport}
 import { ResponseHelper } from './lib/response.js';
 import { swaggerDocument } from './swagger.js';
-import { swaggerOptions } from './swagger-ui.js';${isMongoose ? `\nimport mongoose from 'mongoose';` : ''}
+import { swaggerOptions, swaggerCustomJs } from './swagger-ui.js';${isMongoose ? `\nimport mongoose from 'mongoose';` : ''}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,6 +38,10 @@ app.use(corsMiddleware);
 // 2. Mount Web, API, and Documentation Routes
 app.use('/', homeRoutes);
 
+app.get('/api-docs/custom.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript');
+  res.send(swaggerCustomJs);
+});
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, swaggerOptions));
 
 app.use('/api/examples', exampleRoutes);${authRoutesMount}

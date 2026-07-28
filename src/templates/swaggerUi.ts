@@ -38,10 +38,12 @@ export const swaggerUiTemplate = (projectName: string): string => {
     })();
   `;
 
-  const swaggerCustomJsDataUri = 'data:text/javascript;base64,' + Buffer.from(swaggerCustomJs).toString('base64');
-
   const swaggerCustomCss = `
     .swagger-ui .topbar {
+      display: none !important;
+    }
+    .swagger-ui .info .version,
+    .swagger-ui .info .version-stamp {
       display: none !important;
     }
     body.dark-mode {
@@ -236,10 +238,12 @@ export const swaggerUiTemplate = (projectName: string): string => {
     }
   `;
 
-  return `export const swaggerOptions = {
+  return `export const swaggerCustomJs = \`${swaggerCustomJs.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`;
+
+export const swaggerOptions = {
   customSiteTitle: "${projectName} API Documentation",
   customCss: \`${swaggerCustomCss.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`,
-  customJs: "${swaggerCustomJsDataUri}"
+  customJs: "/api-docs/custom.js"
 };
 `;
 };
