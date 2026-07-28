@@ -25,6 +25,7 @@ import {
   responseTemplate,
   swaggerDocumentTemplate,
   gitignoreTemplate,
+  swaggerUiTemplate,
   authMiddlewareTemplate,
   authRoutesTemplate,
   authControllerTemplate,
@@ -200,6 +201,11 @@ export async function runGenerator(
         path: path.join(targetDir, 'src', 'swagger.ts'),
         content: swaggerDocumentTemplate(),
         label: 'src/swagger.ts'
+      },
+      {
+        path: path.join(targetDir, 'src', 'swagger-ui.ts'),
+        content: swaggerUiTemplate(projectName),
+        label: 'src/swagger-ui.ts'
       },
       {
         path: path.join(targetDir, '.gitignore'),

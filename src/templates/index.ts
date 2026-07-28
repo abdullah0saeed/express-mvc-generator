@@ -26,3 +26,5 @@ export { authRoutesTemplate } from './authRoutes';
 export { authControllerTemplate } from './authController';
 export { userModelTemplate } from './userModel';
 export { validationMiddlewareTemplate } from './validationMiddleware';
+export { swaggerUiTemplate } from './swaggerUi';
+
