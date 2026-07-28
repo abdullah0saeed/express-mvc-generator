@@ -1,0 +1,8 @@
+export const customErrorTemplate = (): string => `export class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+    this.name = 'HttpError';
+    Object.setPrototypeOf(this, HttpError.prototype);
+  }
+}
+`;

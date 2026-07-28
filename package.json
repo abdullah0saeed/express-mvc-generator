@@ -1,0 +1,33 @@
+{
+  "name": "express-mvc",
+  "version": "1.0.0",
+  "description": "Scaffold a complete, production-ready Express MVC TypeScript boilerplate",
+  "main": "dist/index.js",
+  "bin": {
+    "express-mvc": "./dist/bin/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "express",
+    "mvc",
+    "typescript",
+    "boilerplate",
+    "scaffold",
+    "cli",
+    "generator"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3"
+  }
+}
