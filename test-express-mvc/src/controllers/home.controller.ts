@@ -1,0 +1,7 @@
+import { Request, Response } from 'express';
+import * as ExampleModel from '../models/example.model.js';
+
+export async function renderHome(req: Request, res: Response): Promise<void> {
+  const items = await ExampleModel.getAll();
+  res.render('index', { items, title: 'Express MVC App' });
+}
