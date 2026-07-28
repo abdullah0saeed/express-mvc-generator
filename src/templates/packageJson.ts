@@ -23,9 +23,6 @@ export const packageJsonTemplate = (
     "@types/jest": "^29.5.12",
     "@types/supertest": "^6.0.2",
     "eslint": "^8.57.0",
-    "prettier": "^3.2.5",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-prettier": "^5.1.3",
     "@typescript-eslint/parser": "^7.1.1",
     "@typescript-eslint/eslint-plugin": "^7.1.1",
     "@types/swagger-ui-express": "^4.1.6"
@@ -36,8 +33,7 @@ export const packageJsonTemplate = (
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "lint": "eslint src/**/*.ts",
-    "format": "prettier --write src/**/*.ts"
+    "lint": "eslint src/**/*.ts"
   };
 
   if (orm === 'prisma') {

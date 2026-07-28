@@ -17,7 +17,6 @@ export { loggerTemplate } from './logger';
 export { customErrorTemplate } from './customError';
 export { jestConfigTemplate } from './jestConfig';
 export { eslintTemplate } from './eslint';
-export { prettierTemplate } from './prettier';
 export { exampleTestTemplate } from './exampleTest';
 export { responseTemplate } from './response';
 export { swaggerDocumentTemplate } from './swagger';

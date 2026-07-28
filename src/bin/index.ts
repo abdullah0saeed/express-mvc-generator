@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import * as fs from 'fs';
 import * as path from 'path';
 import promisesReadline from 'readline/promises';
 import readline from 'readline';
@@ -16,6 +17,7 @@ Usage:
 
 Options:
   -h, --help           Show this help message
+  -f, --force          Overwrite existing files in non-empty directories without prompting
   -n, --name <name>    Specify the name of the project for package.json (defaults to directory name)
   --prisma             Configure the project to use Prisma ORM (SQLite provider by default)
   --drizzle            Configure the project to use Drizzle ORM (SQLite/libsql provider by default)
@@ -34,13 +36,47 @@ Examples:
   process.exit(0);
 }
 
+async function checkDirectoryEmptyAndConfirm(targetDir: string, force: boolean): Promise<boolean> {
+  const resolvedPath = path.resolve(process.cwd(), targetDir);
+  if (fs.existsSync(resolvedPath)) {
+    const files = fs.readdirSync(resolvedPath);
+    if (files.length > 0) {
+      if (force) {
+        console.warn('\x1b[33m⚠️  Warning: Target directory is not empty. Overwriting existing files due to --force flag.\x1b[0m');
+        return true;
+      }
+
+      const isInteractive = process.stdin.isTTY && !process.env.CI;
+      if (!isInteractive) {
+        console.error('\x1b[31m❌ Error: Target directory is not empty. Use --force to overwrite existing files.\x1b[0m');
+        return false;
+      }
+
+      const rl = promisesReadline.createInterface({ input, output });
+      try {
+        const answer = await rl.question(`\x1b[33m⚠️  Warning: Target directory '${targetDir}' is not empty. Overwrite existing files? (y/N): \x1b[0m`);
+        rl.close();
+        if (answer.trim().toLowerCase() === 'y' || answer.trim().toLowerCase() === 'yes') {
+          return true;
+        }
+      } catch (e) {
+        rl.close();
+      }
+      console.error('\x1b[31m❌ Scaffolding aborted by user.\x1b[0m');
+      return false;
+    }
+  }
+  return true;
+}
+
 async function runInteractiveSetup(
   initialDir: string,
   initialName?: string,
   initialOrm: 'prisma' | 'drizzle' | 'mongoose' | 'none' = 'none',
   hasOrmFlag: boolean = false,
   initialDb: 'sqlite' | 'postgres' | 'mysql' = 'postgres',
-  hasDbFlag: boolean = false
+  hasDbFlag: boolean = false,
+  force: boolean = false
 ) {
   const rl = promisesReadline.createInterface({ input, output });
   try {
@@ -99,6 +135,12 @@ async function runInteractiveSetup(
       } else {
         selectedDb = 'postgres';
       }
+    }
+
+    // Check directory emptiness and prompt user if needed
+    const proceed = await checkDirectoryEmptyAndConfirm(targetDir, force);
+    if (!proceed) {
+      process.exit(1);
     }
 
     // Call the generator
@@ -209,6 +251,7 @@ let orm: 'prisma' | 'drizzle' | 'mongoose' | 'none' = 'none';
 let hasOrmFlag = false;
 let dbInput: 'sqlite' | 'postgres' | 'mysql' = 'postgres';
 let hasDbFlag = false;
+let force = false;
 
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -221,6 +264,10 @@ for (let i = 0; i < args.length; i++) {
       console.error('Error: Please provide a value for --name / -n option.');
       process.exit(1);
     }
+  } else if (arg.startsWith('--name=')) {
+    projectNameOverride = arg.substring('--name='.length);
+  } else if (arg.startsWith('-n=')) {
+    projectNameOverride = arg.substring('-n='.length);
   } else if (arg === '--prisma') {
     if (hasOrmFlag) {
       console.error('Error: Please specify only one ORM option: either --prisma, --drizzle, --mongoose, or --plain.');
@@ -259,11 +306,28 @@ for (let i = 0; i < args.length; i++) {
       console.error('Error: Please provide a valid database provider: sqlite, postgres, or mysql.');
       process.exit(1);
     }
-  } else if (!arg.startsWith('-')) {
+  } else if (arg.startsWith('--db=')) {
+    const val = arg.substring('--db='.length);
+    if (val === 'sqlite' || val === 'postgres' || val === 'mysql') {
+      dbInput = val;
+      hasDbFlag = true;
+    } else {
+      console.error('Error: Please provide a valid database provider: sqlite, postgres, or mysql.');
+      process.exit(1);
+    }
+  } else if (arg === '--force' || arg === '-f') {
+    force = true;
+  } else if (arg.startsWith('-')) {
+    console.error(`Error: Unrecognized option '${arg}'`);
+    process.exit(1);
+  } else {
     // Treat the first non-option argument as target directory
     if (!hasParsedDir) {
       targetDirInput = arg;
       hasParsedDir = true;
+    } else {
+      console.error(`Error: Unexpected argument '${arg}'. Only one target directory is allowed.`);
+      process.exit(1);
     }
   }
 }
@@ -273,23 +337,49 @@ if (hasOrmFlag && (orm === 'none' || orm === 'mongoose') && hasDbFlag) {
   console.warn('⚠️  Warning: Database provider option --db is ignored for Mongoose / Plain modes.');
 }
 
-// Decide between direct run or interactive setup
-const isFullySpecified = hasParsedDir && hasOrmFlag;
+async function main() {
+  // Decide between direct run or interactive setup
+  const isFullySpecified = hasParsedDir && hasOrmFlag;
 
-if (isFullySpecified) {
-  runGenerator(targetDirInput, projectNameOverride, orm, dbInput);
-} else {
-  runInteractiveSetup(
-    hasParsedDir ? targetDirInput : '.',
-    projectNameOverride,
-    orm,
-    hasOrmFlag,
-    dbInput,
-    hasDbFlag
-  );
+  if (isFullySpecified) {
+    const proceed = await checkDirectoryEmptyAndConfirm(targetDirInput, force);
+    if (!proceed) {
+      process.exit(1);
+    }
+    await runGenerator(targetDirInput, projectNameOverride, orm, dbInput);
+  } else {
+    // Check if we are in a non-interactive environment (CI/CD) and cannot run interactive setup
+    const isInteractive = process.stdin.isTTY && !process.env.CI;
+    if (!isInteractive) {
+      console.error('\x1b[31m❌ Error: Cannot run interactive setup in a non-interactive environment (CI/CD).\x1b[0m');
+      console.error('\x1b[31mPlease fully specify the target directory and the ORM option (e.g., --plain, --prisma, etc.).\x1b[0m');
+      console.log(`
+Usage:
+  npx express-mvc [project-directory] [options]
+
+Required options for non-interactive:
+  [project-directory]  The path to scaffold the project
+  --prisma, --drizzle, --mongoose, or --plain
+
+Example:
+  npx express-mvc my-app --plain
+      `);
+      process.exit(1);
+    }
+
+    await runInteractiveSetup(
+      hasParsedDir ? targetDirInput : '.',
+      projectNameOverride,
+      orm,
+      hasOrmFlag,
+      dbInput,
+      hasDbFlag,
+      force
+    );
+  }
 }
 
-
-
-
-
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

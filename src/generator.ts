@@ -21,7 +21,6 @@ import {
   customErrorTemplate,
   jestConfigTemplate,
   eslintTemplate,
-  prettierTemplate,
   exampleTestTemplate,
   responseTemplate,
   swaggerDocumentTemplate,
@@ -46,10 +45,19 @@ export async function runGenerator(
 ) {
   try {
     const targetDir = path.resolve(process.cwd(), targetDirInput);
-    const projectName = projectNameOverride || path.basename(targetDir) || 'express-mvc-app';
+    const rawProjectName = projectNameOverride || path.basename(targetDir) || 'express-mvc-app';
+    let projectName = rawProjectName
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, '-')          // Replace spaces with hyphens
+      .replace(/[^a-z0-9-_]/g, '');  // Remove characters that aren't letters, numbers, hyphens, or underscores
+    if (!projectName) {
+      projectName = 'express-mvc-app';
+    }
 
     console.log(`\n${colors.cyan}${colors.bright}🚀 Generating Express MVC TypeScript Project...${colors.reset}\n`);
     console.log(`${colors.cyan}Target Directory: ${colors.reset}${targetDir}`);
+    console.log(`${colors.cyan}Project Name:     ${colors.reset}${projectName}`);
     console.log(`${colors.cyan}ORM Selected:     ${colors.reset}${orm === 'none' ? 'None (In-memory)' : orm}`);
     if (orm === 'prisma' || orm === 'drizzle') {
       console.log(`${colors.cyan}Database Selected:${colors.reset} ${db}`);
@@ -115,11 +123,6 @@ export async function runGenerator(
         path: path.join(targetDir, '.eslintrc.json'),
         content: eslintTemplate(),
         label: '.eslintrc.json'
-      },
-      {
-        path: path.join(targetDir, '.prettierrc'),
-        content: prettierTemplate(),
-        label: '.prettierrc'
       },
       {
         path: path.join(targetDir, 'src', 'index.ts'),
